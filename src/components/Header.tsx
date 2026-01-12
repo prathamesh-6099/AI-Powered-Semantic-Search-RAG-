@@ -11,14 +11,12 @@ export function Header() {
           Context Navigator
         </h1>
       </Link>
-      <Link href="/admin" legacyBehavior passHref>
-        <Button variant="outline" asChild>
-          <a>
-            <Upload className="mr-2 h-4 w-4" />
-            Admin
-          </a>
-        </Button>
-      </Link>
+      <Button variant="outline" asChild>
+        <Link href="/admin">
+          <Upload className="mr-2 h-4 w-4" />
+          Admin
+        </Link>
+      </Button>
     </header>
   );
 }
