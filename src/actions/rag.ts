@@ -6,6 +6,9 @@ import { suggestRelatedQueries } from '@/ai/flows/suggest-related-queries';
 import { embedText } from '@/ai/flows/embed-text-flow';
 import { saveDocument } from '@/services/firestore';
 import { revalidatePath } from 'next/cache';
+import { initializeApp } from 'firebase/app';
+import { getFirestore } from 'firebase/firestore';
+import { firebaseConfig } from '@/firebase/config';
 
 // Admin Upload Action
 const uploadSchema = z.object({
@@ -45,10 +48,14 @@ export async function handleUpload(prevState: UploadState, formData: FormData): 
             success: false,
         }
     }
+    
+    // Server-side Firebase initialization for this action
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
     for (const chunk of chunks) {
       const embedding = await embedText({ text: chunk });
-      await saveDocument({ text: chunk, embedding });
+      await saveDocument(db, { text: chunk, embedding });
     }
     
     revalidatePath('/');
