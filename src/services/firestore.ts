@@ -1,6 +1,6 @@
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs } from 'firebase/firestore';
-import { embed } from 'genkit/ai';
+import { embed } from 'genkit';
 import { cosineSimilarity } from '@/lib/utils';
 
 const FIRESTORE_COLLECTION = 'documents';

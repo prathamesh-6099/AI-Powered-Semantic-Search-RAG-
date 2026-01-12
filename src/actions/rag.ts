@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { answerQuestionsFromContext } from '@/ai/flows/answer-questions-from-context';
 import { suggestRelatedQueries } from '@/ai/flows/suggest-related-queries';
-import { embed } from 'genkit/ai';
+import { embed } from 'genkit';
 import { saveDocument } from '@/services/firestore';
 import { revalidatePath } from 'next/cache';
 
