@@ -1,0 +1,116 @@
+/**
+ * Core Philosophy:
+ * This ruleset is designed for a semantic search application backend. The primary goal is to
+ * unblock an administrative panel for data ingestion while making the indexed data publicly
+ * readable for search queries. It enforces a simple security model: any authenticated user
+ * (representing an admin or trusted process) can write data, while all users (including
+ * anonymous ones) can read the data. This is a common pattern for content-management
+ * systems where the writers are a trusted, authenticated group and the readers are the public.
+ *
+ * Data Structure:
+ * The data is organized around a top-level `documents` collection. Each document can contain
+ * a subcollection of `chunks`, which represent processed parts of the parent document,
+ * complete with their vector embeddings for searching.
+ *
+ * Key Security Decisions:
+ * - Admin-Only Writes: To support the "admin panel" requirement, all write operations (create,
+ *   update, delete) are restricted to authenticated users. This prevents anonymous or
+ *   unauthorized modification of the search index.
+ * - Public Reads: All read operations (get, list) on documents and chunks are public. This
+ *   is essential for the application's search functionality to work for all end-users.
+ * - Relational Integrity: Rules enforce that the `documentId` stored within a chunk document
+ *   matches the parent document in the path, maintaining structural consistency.
+ *
+ * Denormalization for Authorization:
+ * This ruleset relies on denormalized IDs within documents (e.g., `id` in a Document, `documentId`
+ * in a Chunk) to perform relational integrity checks without needing extra `get()` calls. This
+ * ensures that a chunk cannot be created under the wrong parent document.
+ *
+ * Structural Segregation:
+ * The separation of `documents` and `chunks` into a parent/subcollection hierarchy is a natural
+ * fit for the one-to-many relationship and simplifies the rules. All data within a given
+ * collection shares the same public-read/auth-write security profile.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    /**
+     * Validates that the ID within a new document matches the document's ID in the path.
+     * @principle Enforces relational integrity between path and document data on creation.
+     */
+    function newDocumentDataIsValid(documentId) {
+      return request.resource.data.id == documentId;
+    }
+    
+    /**
+     * Enforces that a document's internal ID cannot be changed after creation.
+     * @principle Enforces immutability of critical relational fields.
+     */
+    function existingDocumentDataIsImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+    
+    /**
+     * Validates relational integrity for a new chunk.
+     * Ensures the chunk's internal IDs match the path parameters.
+     */
+    function newChunkDataIsValid(documentId, chunkId) {
+      let incomingData = request.resource.data;
+      return incomingData.id == chunkId
+          && incomingData.documentId == documentId;
+    }
+    
+    /**
+     * Enforces that a chunk's relational IDs cannot be changed after creation.
+     */
+    function existingChunkDataIsImmutable() {
+      let incomingData = request.resource.data;
+      let existingData = resource.data;
+      return incomingData.id == existingData.id
+          && incomingData.documentId == existingData.documentId;
+    }
+
+    /**
+     * @description
+     *   Controls access to the documents collection.
+     *   Allows public read access for search functionality and restricts all writes
+     *   to authenticated users (e.g., an admin panel or backend service).
+     * @path /documents/{documentId}
+     * @allow (get) Any user, signed in or not, can fetch a specific document.
+     * @deny (create) An anonymous user attempts to create a new document.
+     * @principle Public Read with Authenticated Writes.
+     */
+    match /documents/{documentId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && newDocumentDataIsValid(documentId);
+      allow update: if isSignedIn() && resource != null && existingDocumentDataIsImmutable();
+      allow delete: if isSignedIn() && resource != null;
+
+      /**
+       * @description
+       *   Controls access to the text chunks within a document.
+       *   Allows public read access for search and restricts writes to authenticated users.
+       * @path /documents/{documentId}/chunks/{chunkId}
+       * @allow (list) Any user can list the chunks for a given document.
+       * @deny (update) An anonymous user attempts to modify a chunk's embedding.
+       * @principle Public Read with Authenticated Writes.
+       */
+      match /chunks/{chunkId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && newChunkDataIsValid(documentId, chunkId);
+        allow update: if isSignedIn() && resource != null && existingChunkDataIsImmutable();
+        allow delete: if isSignedIn() && resource != null;
+      }
+    }
+  }
+}
