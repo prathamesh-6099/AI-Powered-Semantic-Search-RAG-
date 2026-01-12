@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { answerQuestionsFromContext } from '@/ai/flows/answer-questions-from-context';
 import { suggestRelatedQueries } from '@/ai/flows/suggest-related-queries';
-import { embed } from 'genkit';
+import { embedText } from '@/ai/flows/embed-text-flow';
 import { saveDocument } from '@/services/firestore';
 import { revalidatePath } from 'next/cache';
 
@@ -47,10 +47,7 @@ export async function handleUpload(prevState: UploadState, formData: FormData): 
     }
 
     for (const chunk of chunks) {
-      const { embedding } = await embed({
-        embedder: 'text-embedding-004',
-        content: chunk,
-      });
+      const embedding = await embedText({ text: chunk });
       await saveDocument(chunk, embedding);
     }
     

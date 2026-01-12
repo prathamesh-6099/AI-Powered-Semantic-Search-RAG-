@@ -1,6 +1,6 @@
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs } from 'firebase/firestore';
-import { embed } from 'genkit';
+import { embedText } from '@/ai/flows/embed-text-flow';
 import { cosineSimilarity } from '@/lib/utils';
 
 const FIRESTORE_COLLECTION = 'documents';
@@ -26,11 +26,7 @@ export async function saveDocument(text: string, embedding: number[]) {
 export async function queryFirestore(question: string): Promise<string> {
   let questionEmbedding: number[];
   try {
-    const { embedding } = await embed({
-      embedder: 'text-embedding-004',
-      content: question,
-    });
-    questionEmbedding = embedding;
+    questionEmbedding = await embedText({ text: question });
   } catch (error) {
     console.error("Failed to generate embedding for the question:", error);
     return "Error: Could not process the question for searching.";
