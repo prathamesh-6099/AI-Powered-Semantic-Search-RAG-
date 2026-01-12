@@ -1,14 +1,13 @@
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { useFormStatus } from "react-dom";
 import { handleQuestion, type SearchState } from '@/actions/rag';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2, Wand2 } from 'lucide-react';
 import { AnswerCard } from './AnswerCard';
 import { RelatedQueries } from './RelatedQueries';
-import { useEffect, useRef, useState } from 'react';
-import { useFormStatus } from "react-dom";
 
 const initialState: SearchState = {
   answer: undefined,
@@ -32,7 +31,7 @@ function SubmitButton() {
 }
 
 export function SearchClient() {
-  const [state, formAction] = useFormState(handleQuestion, initialState);
+  const [state, formAction] = useActionState(handleQuestion, initialState);
   const [displayState, setDisplayState] = useState(initialState);
   const [isPending, setIsPending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);

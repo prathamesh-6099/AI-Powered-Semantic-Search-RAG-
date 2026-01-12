@@ -1,11 +1,11 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useEffect, useRef } from 'react';
+import { useFormStatus } from 'react-dom';
 import { handleUpload, type UploadState } from '@/actions/rag';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { UploadCloud, Loader2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 const initialState: UploadState = {};
@@ -30,7 +30,7 @@ function SubmitButton() {
 }
 
 export function UploadForm() {
-  const [state, formAction] = useFormState(handleUpload, initialState);
+  const [state, formAction] = useActionState(handleUpload, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
