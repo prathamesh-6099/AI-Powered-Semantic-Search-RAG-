@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { answerQuestionsFromContext } from '@/ai/flows/answer-questions-from-context';
 import { suggestRelatedQueries } from '@/ai/flows/suggest-related-queries';
 import { embedText } from '@/ai/flows/embed-text-flow';
-import { saveDocument } from '@/services/firestore';
+import { saveDocument, queryFirestore } from '@/services/firestore';
 import { revalidatePath } from 'next/cache';
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 
@@ -22,6 +22,15 @@ export type UploadState = {
   };
   success?: boolean;
 };
+
+// Helper to initialize a transient Firebase instance for server-side operations
+function getDb() {
+    if (getApps().length > 0) {
+        return getFirestore(getApp());
+    }
+    const app = initializeApp(firebaseConfig, `transient-${Date.now()}`);
+    return getFirestore(app);
+}
 
 export async function handleUpload(prevState: UploadState, formData: FormData): Promise<UploadState> {
   const validatedFields = uploadSchema.safeParse({
@@ -50,8 +59,7 @@ export async function handleUpload(prevState: UploadState, formData: FormData): 
     }
     
     // Server-side Firebase initialization for this action
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const db = getDb();
 
     for (const chunk of chunks) {
       const embedding = await embedText({ text: chunk });
@@ -96,8 +104,11 @@ export async function handleQuestion(prevState: SearchState, formData: FormData)
     const { query } = validatedFields.data;
 
     try {
+        const db = getDb();
+        const context = await queryFirestore(db, query);
+
         const [answerResult, relatedQueriesResult] = await Promise.all([
-            answerQuestionsFromContext({ question: query }),
+            answerQuestionsFromContext({ question: query, context: context }),
             suggestRelatedQueries({ query: query }),
         ]);
 

@@ -10,10 +10,10 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { queryFirestore } from '@/services/firestore';
 
 const AnswerQuestionsFromContextInputSchema = z.object({
   question: z.string().describe('The question to answer based on the context.'),
+  context: z.string().describe('The context from the knowledge base.'),
 });
 export type AnswerQuestionsFromContextInput = z.infer<typeof AnswerQuestionsFromContextInputSchema>;
 
@@ -47,10 +47,9 @@ const answerQuestionsFromContextFlow = ai.defineFlow(
     outputSchema: AnswerQuestionsFromContextOutputSchema,
   },
   async input => {
-    const context = await queryFirestore(input.question);
     const {output} = await prompt({
       question: input.question,
-      context: context,
+      context: input.context,
     });
     return output!;
   }

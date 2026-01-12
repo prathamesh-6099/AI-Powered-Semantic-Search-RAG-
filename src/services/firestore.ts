@@ -1,9 +1,6 @@
 import { collection, addDoc, getDocs, Firestore } from 'firebase/firestore';
 import { embedText } from '@/ai/flows/embed-text-flow';
 import { cosineSimilarity } from '@/lib/utils';
-import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { firebaseConfig } from '@/firebase/config';
 
 const FIRESTORE_COLLECTION = 'documents';
 
@@ -22,14 +19,7 @@ export async function saveDocument(db: Firestore, document: Document) {
   }
 }
 
-// Helper to initialize a transient Firestore instance for server-side operations
-function getDb() {
-  const app = initializeApp(firebaseConfig, `transient-${Date.now()}`);
-  return getFirestore(app);
-}
-
-export async function queryFirestore(question: string): Promise<string> {
-  const db = getDb();
+export async function queryFirestore(db: Firestore, question: string): Promise<string> {
   let questionEmbedding: number[];
   try {
     questionEmbedding = await embedText({ text: question });
