@@ -10,12 +10,9 @@ type Document = {
   embedding: number[];
 };
 
-export async function saveDocument(text: string, embedding: number[]) {
+export async function saveDocument(document: Document) {
   try {
-    const docRef = await addDoc(collection(db, FIRESTORE_COLLECTION), {
-      text,
-      embedding,
-    });
+    const docRef = await addDoc(collection(db, FIRESTORE_COLLECTION), document);
     return docRef.id;
   } catch (e) {
     console.error("Error adding document: ", e);

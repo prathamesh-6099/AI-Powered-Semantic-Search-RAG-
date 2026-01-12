@@ -48,7 +48,7 @@ export async function handleUpload(prevState: UploadState, formData: FormData): 
 
     for (const chunk of chunks) {
       const embedding = await embedText({ text: chunk });
-      await saveDocument(chunk, embedding);
+      await saveDocument({ text: chunk, embedding });
     }
     
     revalidatePath('/');
